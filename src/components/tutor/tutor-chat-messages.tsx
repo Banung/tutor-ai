@@ -26,6 +26,7 @@ import {
   Volume2,
 } from "lucide-react";
 import { TutorMessageFeedback } from "./tutor-message-feedback";
+import { TutorOpenUIRenderer } from "./tutor-openui-renderer";
 import { WorkedExampleCard } from "./worked-example-card";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -155,6 +156,9 @@ export function prepareSpeechText(value: string) {
   const contentWithReadableBlocks = replaceMarkdownTablesForSpeech(value).replace(
     /```([a-zA-Z0-9_-]+)?[\s\S]*?```/g,
     (_, language: string | undefined) => {
+      if (language === "openui") {
+        return " Ada tampilan interaktif yang bisa dilihat di bawah ini. ";
+      }
       const languageText = language ? ` ${language}` : "";
       return ` Bagian kode${languageText} bisa dilihat di bawah ini. `;
     }
@@ -299,6 +303,7 @@ export function MarkdownPre({ node, children, ...props }: MarkdownPreProps) {
   }
 
   if (language === "tutorsteps") return <WorkedExampleCard value={codeString} />;
+  if (language === "openui") return <TutorOpenUIRenderer code={codeString} />;
 
   return (
     <div className="my-5 overflow-hidden rounded-xl bg-zinc-950 dark:bg-zinc-900 border border-border">
