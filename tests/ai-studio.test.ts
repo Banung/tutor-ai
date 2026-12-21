@@ -166,6 +166,9 @@ async function createStudioHarness(
   const studioDelegate = (prisma as unknown as { tutorStudioArtifact: Record<string, unknown> }).tutorStudioArtifact;
 
   replace(studioDelegate, "findMany", async ({ where }: { where: Record<string, unknown> }) => {
+    if (!where.courseId) {
+      assert.deepEqual(where.course, { isActive: true, enrollments: { some: { userId: where.userId, isActive: true } } });
+    }
     return storedArtifacts
       .filter((row) => {
         if (where.courseId && row.courseId !== where.courseId) return false;
@@ -174,7 +177,8 @@ async function createStudioHarness(
         if (where.type && row.type !== where.type) return false;
         return true;
       })
-      .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime());
+      .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())
+      .map((row) => ({ ...row, course: { title: "Struktur Data" } }));
   });
 
   replace(studioDelegate, "findFirst", async ({ where }: { where: Record<string, unknown> }) => {
@@ -267,6 +271,23 @@ test("buildTutorActionSuggestions returns empty list without sources", () => {
     }),
     []
   );
+});
+
+test("a single chat exercise does not offer Studio cards", () => {
+  const message = {
+    messageId: "exercise",
+    answerContent: "Model mana yang cocok untuk rilis bertahap? [Sumber 1]",
+    sourcesCount: 1,
+  };
+  assert.deepEqual(buildTutorActionSuggestions({
+    ...message,
+    questionContent: "Beri saya satu soal pilihan ganda tentang model proses",
+    existingQuizArtifactId: "saved-quiz",
+  }), []);
+  assert.ok(buildTutorActionSuggestions({
+    ...message,
+    questionContent: "Buat 5 soal latihan di Studio",
+  }).some((action) => action.target === "studio"));
 });
 
 test("buildTutorActionSuggestions pins summary to Studio first and adapts contextual actions", () => {
@@ -598,6 +619,12 @@ test("studio service generates, saves notes idempotently, filters, renames, and 
   });
   assert.equal(notesOnly.length, 1);
   assert.equal(notesOnly[0]?.id, noteRes.artifact.id);
+
+  const all = await h.studio.listTutorStudioArtifacts({
+    courseId: "course-1", userId: "student-1", scope: "all",
+  });
+  assert.equal(all.length, 2);
+  assert.equal(all[0]?.courseTitle, "Struktur Data");
 
   // 5. Rename & delete
   const renamed = await h.studio.renameTutorStudioArtifact({

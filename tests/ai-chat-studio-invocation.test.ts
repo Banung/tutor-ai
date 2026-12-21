@@ -46,6 +46,9 @@ test("detectChatStudioIntent recognizes quiz, flashcard, and summary requests wh
     { type: "SUMMARY", topic: "pohon rekursi" }
   );
 
+  assert.equal(detectChatStudioIntent("Beri saya satu soal pilihan ganda tentang model proses."), null);
+  assert.equal(detectChatStudioIntent("Tanyakan satu hal langsung di chat ini. Jangan buat kuis Studio."), null);
+
   // Informational queries & in-chat worked examples must remain normal chat prompts
   assert.equal(detectChatStudioIntent("Apa itu kuis dan bagaimana cara kerjanya?"), null);
   assert.equal(detectChatStudioIntent("Jelaskan apa itu Merge Sort!"), null);

@@ -34,7 +34,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
   TUTOR_STUDIO_TYPE_META,
   type TutorStudioArtifactDto,
@@ -252,31 +251,21 @@ export function TutorStudioSidebar({
 
         {/* Scope & Type Filters */}
         <div className="flex flex-col gap-2 border-b border-border px-4 py-3">
-          <div className="flex items-center justify-between gap-2">
-            <ToggleGroup
-              type="single"
-              value={scope}
-              onValueChange={(value) => {
-                if (value === "course" || value === "session") {
-                  onScopeChange(value);
-                }
-              }}
-              size="sm"
-              variant="outline"
-              className="flex-1"
-            >
-              <ToggleGroupItem value="course" className="flex-1 text-xs">
-                Semua Course
-              </ToggleGroupItem>
-              <ToggleGroupItem
-                value="session"
-                disabled={!activeSessionId}
-                className="flex-1 text-xs"
-              >
-                Sesi Ini
-              </ToggleGroupItem>
-            </ToggleGroup>
-          </div>
+          <span className="text-xs font-medium text-foreground" id="studio-scope-label">
+            Tampilkan hasil dari
+          </span>
+          <Select value={scope} onValueChange={(value) => {
+            if (value === "course" || value === "session" || value === "all") onScopeChange(value);
+          }}>
+            <SelectTrigger aria-labelledby="studio-scope-label" className="w-full cursor-pointer text-sm">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="session" disabled={!activeSessionId}>Chat ini</SelectItem>
+              <SelectItem value="course">Mata kuliah ini</SelectItem>
+              <SelectItem value="all">Semua mata kuliah</SelectItem>
+            </SelectContent>
+          </Select>
 
           <Select
             value={typeFilter}
@@ -287,7 +276,7 @@ export function TutorStudioSidebar({
             </SelectTrigger>
             <SelectContent>
               <SelectGroup>
-                <SelectItem value="ALL">Semua tipe ({totalArtifactCount})</SelectItem>
+                <SelectItem value="ALL">Semua tipe</SelectItem>
                 <SelectItem value="SUMMARY">Ringkasan</SelectItem>
                 <SelectItem value="QUIZ">Kuis Latihan</SelectItem>
                 <SelectItem value="FLASHCARDS">Flashcard</SelectItem>
@@ -309,10 +298,10 @@ export function TutorStudioSidebar({
             <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border/80 px-4 py-8 text-center">
               <BookOpen className="size-6 text-brand" />
               <p className="text-xs font-semibold text-foreground">
-                Output Studio tersimpan di sini
+                {scope === "session" ? "Tidak ada hasil Studio di chat ini" : scope === "course" ? "Tidak ada hasil Studio di mata kuliah ini" : "Tidak ada hasil Studio di semua mata kuliah"}
               </p>
               <p className="text-[11px] leading-relaxed text-muted-foreground">
-                Buat Ringkasan, Kuis, Flashcard, atau simpan jawaban penting dari chat untuk dibaca ulang kapan saja.
+                {scope === "session" ? "Pilih Mata kuliah ini untuk melihat hasil dari chat lain, atau ubah filter tipe." : "Ubah filter tipe atau buat hasil baru dari materi."}
               </p>
             </div>
           ) : (
@@ -378,6 +367,9 @@ export function TutorStudioSidebar({
                             <span className="line-clamp-2 text-xs font-medium leading-snug text-foreground group-hover:text-brand">
                               {artifact.title}
                             </span>
+                            {scope === "all" && artifact.courseTitle && (
+                              <span className="block truncate text-[11px] text-muted-foreground">{artifact.courseTitle}</span>
+                            )}
                             <span className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] text-muted-foreground">
                               <span className="rounded bg-muted px-1.5 py-0.5 font-medium text-foreground/80">
                                 {meta.shortLabel}

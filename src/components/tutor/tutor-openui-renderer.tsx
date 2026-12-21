@@ -1,9 +1,25 @@
 "use client";
 
-import { Component, type ErrorInfo, type ReactNode } from "react";
+import { Component, createContext, useContext, type ErrorInfo, type ReactNode } from "react";
+import { splitOpenUiCitations } from "@/lib/tutor-ai/openui-citations";
 import { createLibrary, defineComponent, Renderer } from "@openuidev/react-lang";
 import { z } from "zod";
 import { AlertCircle, Info, Lightbulb } from "lucide-react";
+
+type RenderCitation = (sourceNumber: number) => ReactNode;
+const CitationContext = createContext<RenderCitation | undefined>(undefined);
+
+function CitationText({ text }: { text: string }) {
+  const renderCitation = useContext(CitationContext);
+  if (!renderCitation) return text;
+  return splitOpenUiCitations(text).map((part, index) => (
+    <span key={index}>
+      {part.sources.length ? part.sources.map((number, i) => (
+        <span key={number}>{i > 0 && ", "}{renderCitation(number)}</span>
+      )) : part.text}
+    </span>
+  ));
+}
 
 const Callout = defineComponent({
   name: "Callout",
@@ -33,7 +49,7 @@ const Callout = defineComponent({
           <Icon className="size-4 shrink-0" />
           <span>{props.title}</span>
         </div>
-        <p className="whitespace-pre-wrap text-muted-foreground">{props.body}</p>
+        <p className="whitespace-pre-wrap text-muted-foreground"><CitationText text={props.body} /></p>
       </div>
     );
   },
@@ -69,7 +85,7 @@ const ComparisonTable = defineComponent({
             >
               {row.map((cell, cellIdx) => (
                 <td key={cellIdx} className="px-3 py-2 text-muted-foreground">
-                  {cell}
+                  <CitationText text={cell} />
                 </td>
               ))}
             </tr>
@@ -99,7 +115,7 @@ const KeyValueList = defineComponent({
           className="flex flex-col gap-0.5 px-4 py-2.5 text-sm sm:flex-row sm:items-baseline sm:justify-between sm:gap-4"
         >
           <dt className="font-medium text-foreground">{item.label}</dt>
-          <dd className="text-muted-foreground sm:text-right">{item.value}</dd>
+          <dd className="text-muted-foreground sm:text-right"><CitationText text={item.value} /></dd>
         </div>
       ))}
     </dl>
@@ -126,7 +142,7 @@ const StepList = defineComponent({
           </span>
           <div className="min-w-0">
             <p className="font-medium text-foreground">{step.title}</p>
-            <p className="mt-0.5 whitespace-pre-wrap text-muted-foreground">{step.detail}</p>
+            <p className="mt-0.5 whitespace-pre-wrap text-muted-foreground"><CitationText text={step.detail} /></p>
           </div>
         </li>
       ))}
@@ -193,9 +209,6 @@ const Card = defineComponent({
       className="not-prose my-5 overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-sm"
     >
       <div className="border-b border-border px-5 py-3.5">
-        <p className="mb-0.5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-          Tampilan Interaktif
-        </p>
         <h3 className="text-sm font-semibold text-foreground">{props.title}</h3>
       </div>
       <div className="space-y-4 p-5">
@@ -236,9 +249,11 @@ class OpenUIErrorBoundary extends Component<
 export function TutorOpenUIRenderer({
   code,
   isStreaming = false,
+  renderCitation,
 }: {
   code: string;
   isStreaming?: boolean;
+  renderCitation?: RenderCitation;
 }) {
   const fallback = (
     <pre className="my-4 overflow-x-auto rounded-xl border border-border bg-muted/40 p-4 text-xs leading-relaxed text-muted-foreground">
@@ -248,7 +263,9 @@ export function TutorOpenUIRenderer({
 
   return (
     <OpenUIErrorBoundary fallback={fallback}>
-      <Renderer response={code} library={tutorOpenUILibrary} isStreaming={isStreaming} />
+      <CitationContext.Provider value={renderCitation}>
+        <Renderer response={code} library={tutorOpenUILibrary} isStreaming={isStreaming} />
+      </CitationContext.Provider>
     </OpenUIErrorBoundary>
   );
 }

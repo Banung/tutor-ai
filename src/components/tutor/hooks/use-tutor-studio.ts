@@ -25,7 +25,9 @@ export function useTutorStudio({
   const [generatingType, setGeneratingType] = useState<TutorStudioGeneratableType | null>(null);
   const [generatingKey, setGeneratingKey] = useState<string | null>(null);
   const [savingNoteMessageIds, setSavingNoteMessageIds] = useState<Set<string>>(() => new Set());
-  const [scope, setScope] = useState<TutorStudioScope>("course");
+  const [preferredScope, setScope] = useState<TutorStudioScope>("session");
+  const scope = !activeSessionId && preferredScope === "session" ? "course" : preferredScope;
+  const showAllCourses = scope === "all";
   const [typeFilter, setTypeFilter] = useState<TutorStudioFilterType>("ALL");
   const [activeArtifactId, setActiveArtifactId] = useState<string | null>(null);
 
@@ -36,10 +38,10 @@ export function useTutorStudio({
   const [deleteArtifactId, setDeleteArtifactId] = useState<string | null>(null);
   const [deletingArtifact, setDeletingArtifact] = useState(false);
 
-  const loadArtifacts = useCallback(async () => {
+  const loadArtifacts = useCallback(async (signal?: AbortSignal) => {
     setLoadingArtifacts(true);
     try {
-      const response = await fetch(`/api/courses/${courseId}/tutor/studio`);
+      const response = await fetch(`/api/courses/${courseId}/tutor/studio${showAllCourses ? "?scope=all" : ""}`, { signal });
       const data = (await response.json().catch(() => ({}))) as {
         artifacts?: TutorStudioArtifactDto[];
         error?: string;
@@ -47,30 +49,36 @@ export function useTutorStudio({
       if (!response.ok) {
         throw new Error(data.error ?? "Gagal memuat data Studio.");
       }
-      setArtifacts(data.artifacts ?? []);
+      if (!signal?.aborted) setArtifacts(data.artifacts ?? []);
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Gagal memuat Studio.");
+      if (!signal?.aborted) toast.error(error instanceof Error ? error.message : "Gagal memuat Studio.");
     } finally {
-      setLoadingArtifacts(false);
+      if (!signal?.aborted) setLoadingArtifacts(false);
     }
-  }, [courseId]);
+  }, [courseId, showAllCourses]);
 
   useEffect(() => {
+    const controller = new AbortController();
     const timer = window.setTimeout(() => {
-      void loadArtifacts();
+      void loadArtifacts(controller.signal);
     }, 0);
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
   }, [loadArtifacts]);
 
   const upsertArtifact = useCallback((artifact: TutorStudioArtifactDto) => {
     setArtifacts((prev) => {
       const filtered = prev.filter((item) => item.id !== artifact.id);
-      return [artifact, ...filtered];
+      const existing = prev.find((item) => item.id === artifact.id);
+      return [{ ...artifact, courseTitle: artifact.courseTitle ?? existing?.courseTitle }, ...filtered];
     });
   }, []);
 
   const filteredArtifacts = useMemo(() => {
     return artifacts.filter((artifact) => {
+      if (!showAllCourses && artifact.courseId !== courseId) return false;
       if (scope === "session") {
         if (!activeSessionId || artifact.chatSessionId !== activeSessionId) {
           return false;
@@ -81,7 +89,7 @@ export function useTutorStudio({
       }
       return true;
     });
-  }, [artifacts, scope, activeSessionId, typeFilter]);
+  }, [artifacts, scope, activeSessionId, typeFilter, courseId, showAllCourses]);
 
   const artifactsByMessage = useMemo(() => {
     const map = new Map<string, Partial<Record<TutorStudioArtifactType, string>>>();
@@ -246,7 +254,8 @@ export function useTutorStudio({
 
       setSavingRename(true);
       try {
-        const response = await fetch(`/api/courses/${courseId}/tutor/studio/${artifactId}`, {
+        const artifactCourseId = artifacts.find((item) => item.id === artifactId)?.courseId ?? courseId;
+        const response = await fetch(`/api/courses/${artifactCourseId}/tutor/studio/${artifactId}`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ title: trimmedTitle }),
@@ -267,14 +276,15 @@ export function useTutorStudio({
         setSavingRename(false);
       }
     },
-    [courseId, renameValue, upsertArtifact]
+    [artifacts, courseId, renameValue, upsertArtifact]
   );
 
   const handleDeleteArtifact = useCallback(
     async (artifactId: string) => {
       setDeletingArtifact(true);
       try {
-        const response = await fetch(`/api/courses/${courseId}/tutor/studio/${artifactId}`, {
+        const artifactCourseId = artifacts.find((item) => item.id === artifactId)?.courseId ?? courseId;
+        const response = await fetch(`/api/courses/${artifactCourseId}/tutor/studio/${artifactId}`, {
           method: "DELETE",
         });
         const data = (await response.json().catch(() => ({}))) as { error?: string };
@@ -293,7 +303,7 @@ export function useTutorStudio({
         setDeleteArtifactId(null);
       }
     },
-    [activeArtifactId, courseId]
+    [activeArtifactId, artifacts, courseId]
   );
 
   const saveArtifactProgress = useCallback(

@@ -5,7 +5,7 @@
 export function buildOpenUiPromptInstruction(): string {
   return `- Untuk perbandingan konsep, tabel terstruktur, daftar langkah, ringkasan poin penting, atau grafik perbandingan sederhana, kamu boleh menyertakan satu fenced code block berbahasa \`openui\` menggunakan sintaks OpenUI Lang agar tampil sebagai komponen interaktif.
 - Jangan gunakan blok \`openui\` untuk jawaban singkat/sederhana atau mode avatar.
-- Tetap tulis penjelasan inti dan semua sitasi [Sumber n] dalam Markdown di luar blok \`openui\`.
+- Penjelasan di luar kartu tetap memakai Markdown. Untuk klaim yang tampil di kartu, sertakan sitasi eksplisit [Sumber n] di dalam string isi Callout, sel ComparisonTable, nilai KeyValueList, atau detail StepList. Jangan gunakan [n] sebagai sitasi di dalam kartu.
 - Format sintaks OpenUI Lang (satu root statement di baris pertama, lalu referensikan variabel di bawahnya):
   - Komponen yang tersedia:
     - Card(title: string, children: array) — wadah utama
