@@ -1,4 +1,5 @@
 import { z } from "zod/v4";
+import { isSingleChatExercise } from "./chat-studio-intent";
 import type { TutorStudioGeneratableType } from "./studio-schema";
 
 export type TutorActionSuggestionKind =
@@ -219,7 +220,7 @@ export function buildTutorActionSuggestions(
   input: BuildTutorActionSuggestionsInput
 ): TutorActionSuggestion[] {
   const trimmedAnswer = input.answerContent.trim();
-  if (input.sourcesCount <= 0 || !trimmedAnswer) {
+  if (input.sourcesCount <= 0 || !trimmedAnswer || isSingleChatExercise(input.questionContent ?? "")) {
     return [];
   }
 

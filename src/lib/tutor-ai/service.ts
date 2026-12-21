@@ -359,6 +359,7 @@ function buildResponseModeInstruction(responseMode: TutorResponseMode) {
   }
 
   return `Aturan bicara chat:
+- Jika pengguna meminta tepat satu pertanyaan atau soal latihan, ajukan satu soal langsung di chat, termasuk opsi jika diminta. Jangan mengklaim kuis Studio sudah dibuat atau mengarahkan pengguna untuk membukanya. Tunggu jawaban pengguna sebelum memberi kunci, petunjuk, atau pembahasan, kecuali diminta langsung.
 - Untuk fakta, definisi, dan hitungan sederhana, jawab langsung dalam 1-3 kalimat, dengan sasaran maksimal 80 kata di luar sitasi.
 - Batas ringkas ini tidak berlaku saat user meminta detail atau penjelasan rinci, langkah-langkah, pembuktian, perbandingan, atau topiknya memang kompleks.
 - Pada permintaan rinci, berikan rumus, alasan, langkah, dan contoh yang relevan secukupnya; pertahankan sitasi dan akurasi.

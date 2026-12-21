@@ -20,7 +20,7 @@ export const TUTOR_STUDIO_GENERATABLE_TYPES = [
 export type TutorStudioGeneratableType =
   (typeof TUTOR_STUDIO_GENERATABLE_TYPES)[number];
 
-export const TUTOR_STUDIO_SCOPES = ["course", "session"] as const;
+export const TUTOR_STUDIO_SCOPES = ["course", "session", "all"] as const;
 
 export type TutorStudioScope = (typeof TUTOR_STUDIO_SCOPES)[number];
 
@@ -43,6 +43,7 @@ export type TutorStudioSource = z.infer<typeof tutorStudioSourceSchema>;
 export type TutorStudioArtifactDto = {
   id: string;
   courseId: string;
+  courseTitle?: string;
   userId: string;
   chatSessionId: string | null;
   sourceMessageId: string | null;

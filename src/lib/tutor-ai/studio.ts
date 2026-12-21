@@ -294,17 +294,20 @@ export async function listTutorStudioArtifacts(input: {
 
   const rows = await prisma.tutorStudioArtifact.findMany({
     where: {
-      courseId: input.courseId,
+      ...(input.scope === "all"
+        ? { course: { isActive: true, enrollments: { some: { userId: input.userId, isActive: true } } } }
+        : { courseId: input.courseId }),
       userId: input.userId,
       ...(input.scope === "session" && input.chatSessionId
         ? { chatSessionId: input.chatSessionId }
         : {}),
       ...(input.type ? { type: input.type } : {}),
     },
+    include: { course: { select: { title: true } } },
     orderBy: { updatedAt: "desc" },
   });
 
-  return rows.map(toStudioArtifactDto);
+  return rows.map((row) => ({ ...toStudioArtifactDto(row), courseTitle: row.course.title }));
 }
 
 /** Fetch a single Studio artifact belonging to the authenticated student inside the course. */

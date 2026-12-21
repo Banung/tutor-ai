@@ -3,7 +3,9 @@
 import {
   isValidElement,
   memo,
+  createContext,
   useCallback,
+  useContext,
   useEffect,
   useRef,
   useState,
@@ -286,12 +288,15 @@ function CopyBlockButton({
   );
 }
 
+const OpenUiCitationContext = createContext<((sourceNumber: number) => ReactNode) | undefined>(undefined);
+
 type MarkdownPreProps = ComponentPropsWithoutRef<"pre"> & {
   node?: unknown;
   children?: ReactNode;
 };
 
 export function MarkdownPre({ node, children, ...props }: MarkdownPreProps) {
+  const renderCitation = useContext(OpenUiCitationContext);
   void node;
   const codeElement = Array.isArray(children) ? children[0] : children;
   let codeString = "";
@@ -303,7 +308,7 @@ export function MarkdownPre({ node, children, ...props }: MarkdownPreProps) {
   }
 
   if (language === "tutorsteps") return <WorkedExampleCard value={codeString} />;
-  if (language === "openui") return <TutorOpenUIRenderer code={codeString} />;
+  if (language === "openui") return <TutorOpenUIRenderer code={codeString} renderCitation={renderCitation} />;
 
   return (
     <div className="my-5 overflow-hidden rounded-xl bg-zinc-950 dark:bg-zinc-900 border border-border">
@@ -618,6 +623,21 @@ export const TutorChatMessages = memo(function TutorChatMessages({
               if (previewState) setCitationPreview(previewState);
             };
             const studioLaunch = !isUser ? parseChatStudioLaunchMeta(message.ragSources) : null;
+            const renderCitation = (sourceNumber: number, label: ReactNode = `Sumber ${sourceNumber}`) => {
+              if (!sourceGroups.some((group) => group.sourceNumbers.includes(sourceNumber))) {
+                return <span className="text-muted-foreground">{label}</span>;
+              }
+              return (
+                <button
+                  type="button"
+                  onClick={() => openSource(sourceNumber)}
+                  aria-label={`Buka pratinjau Sumber ${sourceNumber}`}
+                  className="inline-flex cursor-pointer items-baseline rounded bg-brand/10 px-1.5 py-0.5 text-[0.92em] font-medium text-brand underline decoration-brand/35 underline-offset-2 transition-colors hover:bg-brand/15 hover:decoration-brand"
+                >
+                  {label}
+                </button>
+              );
+            };
             const messageArtifactIds = studioArtifactsByMessage?.get(message.id);
             const launchArtifactId =
               studioLaunch?.artifactId ??
@@ -677,6 +697,7 @@ export const TutorChatMessages = memo(function TutorChatMessages({
                         id={`markdown-content-${message.id}`}
                         className="prose prose-base max-w-none break-words dark:prose-invert"
                       >
+                        <OpenUiCitationContext.Provider value={renderCitation}>
                         <ReactMarkdown
                           remarkPlugins={[remarkGfm, remarkMath, remarkBreaks]}
                           rehypePlugins={[rehypeRaw, rehypeKatex]}
@@ -684,25 +705,7 @@ export const TutorChatMessages = memo(function TutorChatMessages({
                             a: ({ href, title, children }) => {
                               const citationMatch = href?.match(/^#tutor-source-(\d+)$/);
                               if (citationMatch) {
-                                const sourceNumber = Number(citationMatch[1]);
-                                const hasSource = sourceGroups.some((group) =>
-                                  group.sourceNumbers.includes(sourceNumber)
-                                );
-
-                                if (!hasSource) {
-                                  return <span className="text-muted-foreground">{children}</span>;
-                                }
-
-                                return (
-                                  <button
-                                    type="button"
-                                    onClick={() => openSource(sourceNumber)}
-                                    aria-label={`Buka pratinjau Sumber ${sourceNumber}`}
-                                    className="inline-flex cursor-pointer items-baseline rounded bg-brand/10 px-1.5 py-0.5 text-[0.92em] font-medium text-brand underline decoration-brand/35 underline-offset-2 transition-colors hover:bg-brand/15 hover:decoration-brand"
-                                  >
-                                    {children}
-                                  </button>
-                                );
+                                return renderCitation(Number(citationMatch[1]), children);
                               }
 
                               return <a href={href} title={title}>{children}</a>;
@@ -713,6 +716,7 @@ export const TutorChatMessages = memo(function TutorChatMessages({
                         >
                           {linkifySourceCitations(message.content)}
                         </ReactMarkdown>
+                        </OpenUiCitationContext.Provider>
                         {isStreaming && (
                           <span className="inline-block h-4 w-0.5 animate-pulse bg-brand align-text-bottom" />
                         )}

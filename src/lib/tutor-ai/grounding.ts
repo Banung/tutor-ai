@@ -1,3 +1,5 @@
+import { openUiCitationNumbers } from "./openui-citations";
+
 export type ConversationMessage = { senderType: string; content: string };
 
 // Match only whole social messages. Mixed requests such as "Halo, jelaskan median"
@@ -38,16 +40,18 @@ export function replaceSourceCitations(
 export function selectCitedSources<T>(answer: string, sources: T[]): T[] {
   const indices = new Set<number>();
 
-  replaceSourceCitations(answer, (citation, sourceNumbers) => {
-    for (const sourceNumber of sourceNumbers) {
-      const index = sourceNumber - 1;
-      if (index < 0 || index >= sources.length) {
-        throw new Error("Rujukan sumber tidak valid. Silakan coba lagi.");
-      }
-      indices.add(index);
+  const addSource = (sourceNumber: number) => {
+    const index = sourceNumber - 1;
+    if (index < 0 || index >= sources.length) {
+      throw new Error("Rujukan sumber tidak valid. Silakan coba lagi.");
     }
+    indices.add(index);
+  };
+  replaceSourceCitations(answer, (citation, sourceNumbers) => {
+    sourceNumbers.forEach(addSource);
     return citation;
   });
+  for (const sourceNumber of openUiCitationNumbers(answer)) addSource(sourceNumber);
 
   return [...indices].map((index) => sources[index]);
 }

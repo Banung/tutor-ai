@@ -79,6 +79,10 @@ function extractStudioTopicFromPrompt(prompt: string): string | undefined {
   return cleaned.slice(0, 240);
 }
 
+export function isSingleChatExercise(prompt: string) {
+  return /\b(?:satu|1)\s+(?:(?:buah|butir)\s+)?(?:soal|pertanyaan)\b|\b(?:one|1)\s+(?:(?:practice|multiple[- ]choice)\s+)?question\b|\btanyakan satu hal langsung di chat\b/i.test(prompt);
+}
+
 /**
  * Detect whether a student's chat prompt explicitly asks to create a Studio learning
  * deliverable (Quiz, Flashcards, or Study Guide/Summary), extracting an optional topic.
@@ -87,7 +91,7 @@ export function detectChatStudioIntent(
   prompt: string
 ): DetectedChatStudioIntent | null {
   const normalized = prompt.replace(/\s+/g, " ").trim();
-  if (normalized.length < 4 || EXCLUDED_CHAT_FORMAT_RE.test(normalized)) {
+  if (normalized.length < 4 || EXCLUDED_CHAT_FORMAT_RE.test(normalized) || isSingleChatExercise(normalized)) {
     return null;
   }
 
